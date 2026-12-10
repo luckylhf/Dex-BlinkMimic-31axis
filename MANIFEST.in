@@ -1,0 +1,16 @@
+include data/README.md
+include DESIGN.md uv.lock
+include provenance.json source_hashes.json source_hashes_current_20261107.json
+include configs/dex_blink_recipe.json configs/dex_blink_safe.json
+include docs/2026-12-05-dex31-loong-comparison.md docs/figures/reward-body-comparison.png
+include deployment/README.md deployment/JUMP_EVALUATION.md
+include deployment/check_recipe_environment.py deployment/monitor_training_resources.py
+include deployment/render_reference_policy_pair.py deployment/run_recipe_smoke.py
+include tools/reset_check.py tools/test_env.py tools/test_reset.py
+recursive-include assets/dex_evt LICENSE CHANGES.md model.json *.xml *.urdf *.STL
+prune test
+
+global-exclude lafan1_surfaces.json fbx_bind_geometry.json
+global-exclude *.fbx *.FBX *.bvh *.npz *.pkl *.pt *.onnx *.mjb *.mp4 *.gif
+global-exclude *.csv *.parquet *.jsonl *.usd *.usda *.usdc
+global-exclude *.ckpt *.pth *.safetensors

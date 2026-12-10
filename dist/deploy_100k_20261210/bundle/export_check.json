@@ -1,0 +1,10 @@
+{
+  "robot_case": "v_fulltuning_Loong",
+  "robot_case_sha256": "b40d8f592861db2a46a9ed0cccade1a008d35536cea2e09b95cb649c65bd8e1a",
+  "max_abs_action_error": 3.5762786865234375e-06,
+  "samples": 64,
+  "inference_median_ms": 1.4355079983943142,
+  "inference_p95_ms": 1.5825560018129181,
+  "status": "passed",
+  "compiled_drives_verified": 31
+}

@@ -1,0 +1,131 @@
+{
+  "_comment": "Dex 31 轴参数。default_case 选择新训练的默认配置，续训和导出按 checkpoint 中的 case 读取。",
+  "default_case": "v_fulltuning_Loong",
+  "_parameter_notes": {
+    "kp": "位置反馈增益，单位 N·m/rad。",
+    "kd": "速度反馈增益，单位 N·m·s/rad。",
+    "armature": "折算到关节侧的附加转动惯量，单位 kg·m²。",
+    "frictionloss": "仿真关节库仑摩擦力矩，单位 N·m。足地接触摩擦另行配置。",
+    "viscous_damping": "仿真关节被动粘性阻尼，单位 N·m·s/rad。",
+    "action_scale": "每单位策略动作对应的关节目标偏移，单位 rad。",
+    "q0": "动作零点，单位 rad。未列出的关节取 0。"
+  },
+  "cases": {
+    "v_fulltuning_Loong": {
+      "_comment": "Loong 当前从头构建的 31 轴配置。共用 29 轴的 Kp、Kd 和 q0 来自国创 50K。",
+      "_action_scale_comment": "逐轴计算 0.5 × effort_limit / Kp。effort_limit 取 31 轴模型清单的力矩上限。",
+      "action_scale": "half_effort_over_kp",
+      "control": {
+        "_action_soft_clip_comment": "策略输出在 ±15 内直接通过，超过后平滑趋近硬上限。action 单位为归一化策略单位。",
+        "action_soft_clip": 15,
+        "_action_clip_comment": "归一化动作的对称硬上限。训练采样先叠加探索噪声，再执行裁剪。",
+        "action_clip": 20,
+        "_clip_joint_targets_comment": "目标角按 31 轴模型行程裁剪，动作历史和世界模型使用裁剪后目标反算的 action。",
+        "clip_joint_targets": true,
+        "_log_action_limits_comment": "训练记录目标角越界与相邻目标变化。",
+        "log_action_limits": true,
+        "_mirror_check_joint_targets_comment": "启用世界模型镜像时，逐轴核对镜像后的当前及上一拍实际目标角。回合首拍的上一目标取重置时的关节角。",
+        "mirror_check_joint_targets": true,
+        "_action_smoothing_reference_rad_comment": "平滑项为 -0.1 × Σ(相邻实际目标角差 / 0.25 rad)²，随后与其他奖励一同乘控制周期。首拍从重置目标算起。",
+        "action_smoothing_reference_rad": 0.25,
+        "_action_noise_std_rad_comment": "采样探索噪声的目标角标准差，单位 rad。每轴除以自己的动作尺度，叠加到策略动作后再执行硬裁剪和目标角投影。",
+        "action_noise_std_rad": 0.025
+      },
+      "_reward_extra_body_weights_comment": "14 个主跟踪刚体的权重各为 1。头偏航、头俯仰分别以低权重加入位置、姿态和速度误差平均，两点仅用于奖励。",
+      "reward_extra_body_weights": {
+        "head_yaw_link": 0.25,
+        "head_pitch_link": 0.25
+      },
+      "contact": {
+        "_foot_solref_comment": "每脚 7 根胶囊的接触求解参数：[时间常数（秒）, 阻尼比]。5 ms 物理步长下，refsafe 将正格式时间常数限制为至少 10 ms。",
+        "foot_solref": [0.010, 1.0],
+        "_training_foot_timeconst_comment": "每环境启动时抽一次双脚共用的时间常数（秒），从标称 10 ms 随 6k 至 14k 的课程放宽到采样值。阻尼比和 solimp 固定，标准评估和导出使用标称值。",
+        "training_foot_timeconst": [0.010, 0.015],
+        "_terrain_geom_comment": "训练和 mjlab 评估场景的地形碰撞体名称。按名称定位，包含附着于 terrain 刚体的地面。",
+        "terrain_geom": "terrain",
+        "_training_sliding_friction_comment": "取国创 50K 训练滑动摩擦区间。机器人碰撞体每环境抽一个系数，按名称定位的地形取下限 0.6。脚底优先级为 1。",
+        "training_sliding_friction": [0.6, 1.6],
+        "_nominal_sliding_friction_comment": "标准评估和部署导出共用的标称滑动摩擦系数，无量纲。",
+        "nominal_sliding_friction": 1.0
+      },
+      "domain_randomization": {
+        "_startup_armature_scale_comment": "训练环境创建时，每个环境的每个关节独立均匀采样倍率，乘以该轴标称 armature。区间以标称值为中心，覆盖 ±30%。回合重置沿用倍率，标准评估和导出使用标称值。",
+        "startup_armature_scale": [0.7, 1.3],
+        "_kp_scale_range_comment": "每环境每轴每回合独立抽 Kp 倍率，随 6k 至 14k 的课程放宽。动作尺度和力矩上限仍取标称配置。",
+        "kp_scale_range": [0.75, 1.25],
+        "_kd_scale_range_comment": "每环境每轴每回合独立抽 Kd 倍率，与 Kp 的抽样值相互独立。标准评估、导出使用标称 Kp/Kd。",
+        "kd_scale_range": [0.75, 1.25],
+        "_joint_friction_range_comment": "逐环境逐轴采样。该轴库仑摩擦（N·m）和粘性阻尼（N·m·s/rad）共用同一个抽样数值，由标称 0.3005 随课程放宽。",
+        "joint_friction_range": [0.001, 0.6],
+        "_mass_segment_range_comment": "每个运动刚体段独立抽倍率，同一刚体段的质量和惯量用同一倍率，固定子连杆归入其运动父段。",
+        "mass_segment_range": [0.85, 1.15],
+        "_push_interval_s_comment": "推扰间隔（秒）。向根部速度加一个瞬时偏移。",
+        "push_interval_s": [1.0, 5.0],
+        "_push_velocity_comment": "推扰满幅半范围，世界系线速度 XYZ（m/s）及角速度 XYZ（rad/s）。",
+        "push_velocity": [0.5, 0.5, 0.2, 0.52, 0.52, 0.78],
+        "_target_delay_steps_comment": "每回合独立抽腿、踝、腰、上肢四组的整数延迟。头部归入上肢组。上限是 5 ms 物理子步的个数，4 步为 20 ms。",
+        "target_delay_steps": 4,
+        "_training_dr_curriculum_comment": "[Kp/Kd、关节摩擦、质量与足底时间常数起点，推扰与延迟起点，放宽轮数]。按优化迭代计数，每次放开满幅的 5%。armature 仍从启动采用全区间。",
+        "training_dr_curriculum": [6000, 12000, 8000]
+      },
+      "frictionloss": 0.3005,
+      "viscous_damping": 0.3005,
+      "_joint_groups_comment": "每轴按名称完整匹配一组。共用 29 轴的 armature 取 xSuperMimic/supermimic/tiangong3.py 的 _SHEET_ARMATURE。",
+      "joint_groups": {
+        "hip_(pitch|roll)_[lr]_joint": {"kp": 900, "kd": 57, "armature": 0.228591949},
+        "hip_yaw_[lr]_joint": {"kp": 660, "kd": 42, "armature": 0.167733009},
+        "knee_pitch_[lr]_joint": {"kp": 1020, "kd": 72, "armature": 0.319057142},
+        "ankle_(pitch|roll)_[lr]_joint": {
+          "kp": 55, "kd": 3.4, "armature": 0.013878881,
+          "_comment": "armature 取手册折算表。模型清单的 55 N·m 按仿真串联踝 pitch、roll 各轴限幅，真机并联电机的限值需按传动复核。"
+        },
+        "waist_yaw_joint": {"kp": 670, "kd": 41, "armature": 0.171857770},
+        "waist_(roll|pitch)_joint": {"kp": 670, "kd": 41, "armature": 0.167733009},
+        "shoulder_(pitch|roll)_[lr]_joint": {"kp": 100, "kd": 7.4, "armature": 0.029724771},
+        "(shoulder_yaw|elbow_pitch)_[lr]_joint": {"kp": 90, "kd": 5.9, "armature": 0.023750443},
+        "(elbow_yaw|wrist_pitch|wrist_roll)_[lr]_joint": {
+          "kp": 35, "kd": 2.4, "armature": 0.005788523,
+          "_comment": "国创 ARM36 手册折算表对肘偏航和腕部六轴采用同一个值。"
+        },
+        "head_(yaw|pitch)_joint": {
+          "kp": 25, "kd": 1, "armature": 0.002,
+          "_comment": "Loong 头部两轴的单独设定。偏航和俯仰各为 0.002 kg·m²。"
+        }
+      },
+      "q0": {
+        "hip_pitch_[lr]_joint": -0.25,
+        "knee_pitch_[lr]_joint": 0.50,
+        "ankle_pitch_[lr]_joint": -0.25,
+        "elbow_pitch_[lr]_joint": -0.30,
+        "shoulder_roll_l_joint": 0.30,
+        "shoulder_roll_r_joint": -0.30
+      }
+    },
+    "v_baseline_54k": {
+      "_comment": "原 Dex 54K 训练与回放配置。共用 29 轴的 armature 来自旧 EVT2 模型，头部取原 31 轴初值。",
+      "action_scale": 0.25,
+      "frictionloss": 0,
+      "viscous_damping": 0,
+      "joint_groups": {
+        "hip_(pitch|roll)_[lr]_joint": {"kp": 600, "kd": 15, "armature": 0.24},
+        "hip_yaw_[lr]_joint": {"kp": 350, "kd": 10, "armature": 0.18},
+        "knee_pitch_[lr]_joint": {"kp": 650, "kd": 14, "armature": 0.37},
+        "ankle_pitch_[lr]_joint": {"kp": 60, "kd": 7, "armature": 0.032},
+        "ankle_roll_[lr]_joint": {"kp": 35, "kd": 3, "armature": 0.032},
+        "waist_(yaw|roll|pitch)_joint": {"kp": 400, "kd": 10, "armature": 0.17},
+        "(shoulder_pitch|elbow_pitch|elbow_yaw)_[lr]_joint": {"kp": 150, "kd": 5, "armature": 0.1},
+        "shoulder_(roll|yaw)_[lr]_joint": {"kp": 50, "kd": 2.5, "armature": 0.1},
+        "wrist_(pitch|roll)_[lr]_joint": {"kp": 200, "kd": 2, "armature": 0.0236},
+        "head_(yaw|pitch)_joint": {"kp": 25, "kd": 1, "armature": 0.01}
+      },
+      "q0": {
+        "hip_pitch_[lr]_joint": -0.05,
+        "knee_pitch_[lr]_joint": 0.05,
+        "ankle_pitch_[lr]_joint": -0.05,
+        "elbow_pitch_[lr]_joint": -0.10,
+        "shoulder_roll_l_joint": 0.10,
+        "shoulder_roll_r_joint": -0.10
+      }
+    }
+  }
+}

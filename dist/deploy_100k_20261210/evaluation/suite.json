@@ -1,0 +1,22 @@
+{
+  "evaluation_profile": "jump_tracking_v2",
+  "reference_preprocessing": "dex31_local_reference_v1",
+  "model_sha256": "364d9a03a00c05898c46cdaf8f34de418bcc07de3448e13959e99027e45ddc0e",
+  "references": {
+    "gbtc": {
+      "reference": "references/gbtc.npz",
+      "reference_sha256": "ac365c7c68488d20a9a2de6037d8489c11fd582b322e6aba541f86162eeb00e6",
+      "training_member": false
+    },
+    "dance_girl": {
+      "reference": "references/dance_girl.npz",
+      "reference_sha256": "17b06882c6071009ee56fefe2355ff585159f1ac03efb414f7ec4ea04c8f3516",
+      "training_member": false
+    },
+    "dance_boy": {
+      "reference": "references/dance_boy.npz",
+      "reference_sha256": "d0c2c34c2ccc0e9137a1110703c4cba314b11ba92d8b6ea2c1b69bfac6ccac57",
+      "training_member": false
+    }
+  }
+}

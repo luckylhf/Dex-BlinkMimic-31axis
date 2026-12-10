@@ -1,0 +1,23 @@
+# 上游源码快照与本地训练/评测产物，整体忽略
+/BlinkMimic源码/
+/test/
+/runs/
+/docs/
+/logs/
+/build/
+
+
+# 本地动作数据、模型几何、权重与媒体文件
+/data/**
+!/data/README.md
+
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv*/
+.pytest_cache/
+
+# macOS
+.DS_Store
